@@ -103,7 +103,9 @@ const html = `<!doctype html>
       "lucide-react": "https://esm.sh/lucide-react@0.468.0?deps=react@19.1.0",
       "three": "https://esm.sh/three@0.171.0",
       "three/examples/jsm/controls/OrbitControls.js": "https://esm.sh/three@0.171.0/examples/jsm/controls/OrbitControls.js",
-      "three/examples/jsm/controls/TransformControls.js": "https://esm.sh/three@0.171.0/examples/jsm/controls/TransformControls.js"
+      "three/examples/jsm/controls/TransformControls.js": "https://esm.sh/three@0.171.0/examples/jsm/controls/TransformControls.js",
+      "three/examples/jsm/geometries/RoundedBoxGeometry.js": "https://esm.sh/three@0.171.0/examples/jsm/geometries/RoundedBoxGeometry.js",
+      "three/examples/jsm/environments/RoomEnvironment.js": "https://esm.sh/three@0.171.0/examples/jsm/environments/RoomEnvironment.js"
     }
   }
   </script>

@@ -24,6 +24,7 @@ import { HeroWorld } from './HeroWorld';
 import { MarketingFooter } from './MarketingFooter';
 import { MarketingNav } from './MarketingNav';
 import { ModeATour } from './ModeATour';
+import { ModeCardWorld } from './ModeCardWorld';
 
 interface LandingPageProps {
   trialsUsed: number;
@@ -173,11 +174,7 @@ export function LandingPage({ trialsUsed, trialsRemaining, hasProjects, onStart,
                 return (
                   <article key={card.title} className={`mode-card mode-card-${card.accent}`}>
                     <div className="mode-card-visual" aria-hidden="true">
-                      {card.visual === 'tour' ? (
-                        <div className="tour-graphic"><span className="tour-node n1" /><span className="tour-node n2" /><span className="tour-node n3" /><span className="tour-node n4" /><i className="tour-route r1" /><i className="tour-route r2" /><i className="tour-route r3" /><div className="tour-room-grid" /></div>
-                      ) : (
-                        <div className="design-graphic"><div className="design-floor" /><div className="design-wall dw1" /><div className="design-wall dw2" /><div className="design-cube dc1" /><div className="design-cube dc2" /><span className="design-axis axis-x" /><span className="design-axis axis-y" /><span className="design-axis axis-z" /></div>
-                      )}
+                      <ModeCardWorld mode={card.visual} />
                     </div>
                     <div className="relative z-10">
                       <div className="flex items-start justify-between"><span className="grid size-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.06]"><Icon className="size-6" strokeWidth={1.5} /></span><span className="font-mono text-xs text-white/25">0{index + 1}</span></div>
@@ -216,7 +213,7 @@ export function LandingPage({ trialsUsed, trialsRemaining, hasProjects, onStart,
               <div className="flex h-14 items-center justify-between border-b border-white/[0.08] px-4 md:px-5"><div className="flex items-center gap-3"><span className="grid size-8 place-items-center rounded-xl bg-emerald-300/10"><Box className="size-4 text-emerald-200" /></span><div><div className="text-xs font-semibold">Aurora Living Studio</div><div className="text-[9px] text-white/30">Local concept · autosaved</div></div></div><div className="flex gap-1 rounded-lg border border-white/10 bg-black/20 p-1 text-[9px] text-white/45"><span className="rounded-md bg-white/10 px-3 py-1">3D</span><span className="px-3 py-1">Plan</span></div></div>
               <div className="grid min-h-[520px] grid-cols-[74px_1fr] md:grid-cols-[190px_1fr_220px]">
                 <div className="border-r border-white/[0.07] p-3 md:p-4"><div className="mb-4 hidden text-[9px] font-semibold uppercase tracking-[0.18em] text-white/30 md:block">Object library</div>{['Sofa', 'Chair', 'Table', 'Plant', 'Lighting'].map((label, index) => <div key={label} className="mb-2 flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.025] p-2.5"><span className={`grid size-8 shrink-0 place-items-center rounded-lg ${index === 0 ? 'bg-emerald-300/15 text-emerald-200' : 'bg-white/[0.05] text-white/35'}`}><Cuboid className="size-4" /></span><span className="hidden text-[10px] text-white/45 md:block">{label}</span></div>)}</div>
-                <div className="relative overflow-hidden bg-[radial-gradient(circle_at_52%_20%,rgba(78,255,197,.11),transparent_32%),linear-gradient(160deg,#101c1b,#0b1212)]"><div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.025)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.025)_1px,transparent_1px)] bg-[size:34px_34px] [mask-image:linear-gradient(to_bottom,black,transparent)]" /><div className="studio-preview-room"><div className="studio-preview-wall wall-left" /><div className="studio-preview-wall wall-back" /><div className="studio-preview-sofa" /><div className="studio-preview-table" /><div className="studio-preview-plant" /></div><div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-1 rounded-xl border border-white/10 bg-black/35 p-1.5 backdrop-blur-xl">{[MousePointer2, Orbit, WandSparkles].map((Icon, index) => <span key={index} className={`grid size-8 place-items-center rounded-lg ${index === 0 ? 'bg-white/12 text-white' : 'text-white/35'}`}><Icon className="size-4" /></span>)}</div></div>
+                <div className="studio-preview-live-world relative overflow-hidden"><ModeCardWorld mode="design" /><div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 gap-1 rounded-xl border border-white/10 bg-black/35 p-1.5 backdrop-blur-xl">{[MousePointer2, Orbit, WandSparkles].map((Icon, index) => <span key={index} className={`grid size-8 place-items-center rounded-lg ${index === 0 ? 'bg-white/12 text-white' : 'text-white/35'}`}><Icon className="size-4" /></span>)}</div></div>
                 <div className="hidden border-l border-white/[0.07] p-4 md:block"><div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-white/30">Room inspector</div>{['Width · 5.8m', 'Depth · 4.5m', 'Height · 2.85m'].map((item) => <div key={item} className="mt-3 rounded-lg border border-white/[0.06] bg-white/[0.025] px-3 py-2.5 text-[10px] text-white/46">{item}</div>)}<div className="mt-5 text-[9px] uppercase tracking-[0.15em] text-white/25">Mood</div><div className="mt-2 grid grid-cols-4 gap-2">{['#284f46', '#66537e', '#a85f43', '#2f5a73'].map((color) => <span key={color} className="aspect-square rounded-lg border border-white/10" style={{ backgroundColor: color }} />)}</div></div>
               </div>
             </div>
