@@ -42,7 +42,7 @@ const featureCards = [
     body: 'Guide room-by-room panorama capture, connect real doorways and publish a lightweight tour that opens on an ordinary phone.',
     accent: 'emerald',
     stat: '26-point guided sphere',
-    visual: 'tour'
+    visual: 'tour' as const
   },
   {
     icon: Cuboid,
@@ -51,9 +51,9 @@ const featureCards = [
     body: 'Use a measurable room shell for materials, furniture, layout versions and client-ready design concepts.',
     accent: 'violet',
     stat: 'Parametric source of truth',
-    visual: 'design'
+    visual: 'design' as const
   }
-];
+] as const;
 
 const personas = [
   { icon: Building2, label: 'Brokers & landlords', text: 'Qualify enquiries before physical visits.' },
