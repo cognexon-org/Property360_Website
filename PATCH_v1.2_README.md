@@ -1,11 +1,11 @@
-# PropertyTour360 Website v1.2 Visual + Cognexon Content Patch
+# KalpAI Website v1.2 Visual + Cognexon Content Patch
 
 This archive contains only files changed or added after the v1.1 changed-files patch.
 
 ## Apply the patch
 
 1. Extract this ZIP.
-2. Copy the included `PropertyTour360_Website` folder over the existing website folder.
+2. Copy the included `KalpAI_Website` folder over the existing website folder.
 3. Allow replacement of matching files.
 4. Start the demo with `start-demo.sh` or `start-demo.bat` from the existing project.
 

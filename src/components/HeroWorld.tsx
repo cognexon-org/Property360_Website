@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { createVisibilityRafLoop } from '../utils/visibilityRafLoop';
 
 function addMesh(
   parent: THREE.Object3D,
@@ -324,8 +325,7 @@ export function HeroWorld() {
     resize();
 
     const clock = new THREE.Clock();
-    let frame = 0;
-    const animate = () => {
+    const stopAnimation = createVisibilityRafLoop(host, () => {
       const time = clock.getElapsedTime();
       world.rotation.y += (-0.43 + pointer.x * 0.085 + Math.sin(time * 0.18) * 0.025 - world.rotation.y) * 0.035;
       world.rotation.x += (-0.05 + pointer.y * 0.035 - world.rotation.x) * 0.035;
@@ -348,12 +348,10 @@ export function HeroWorld() {
       });
 
       renderer.render(scene, camera);
-      frame = requestAnimationFrame(animate);
-    };
-    animate();
+    });
 
     return () => {
-      cancelAnimationFrame(frame);
+      stopAnimation();
       observer.disconnect();
       host.removeEventListener('pointermove', onPointerMove);
       scene.traverse((object) => {

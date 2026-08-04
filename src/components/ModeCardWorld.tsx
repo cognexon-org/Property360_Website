@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { createVisibilityRafLoop } from '../utils/visibilityRafLoop';
 
 interface ModeCardWorldProps {
   mode: 'tour' | 'design';
@@ -222,9 +223,8 @@ export function ModeCardWorld({ mode }: ModeCardWorldProps) {
     observer.observe(host);
     resize();
 
-    let frame = 0;
     const clock = new THREE.Clock();
-    const animate = () => {
+    const stopAnimation = createVisibilityRafLoop(host, () => {
       const time = clock.getElapsedTime();
       world.rotation.y += ((mode === 'tour' ? -0.62 : -0.52) + Math.sin(time * 0.36) * 0.07 - world.rotation.y) * 0.04;
       world.position.y = Math.sin(time * 0.75) * 0.035;
@@ -238,12 +238,10 @@ export function ModeCardWorld({ mode }: ModeCardWorldProps) {
         animated.rotation.y = time * 0.42;
       }
       renderer.render(scene, camera);
-      frame = requestAnimationFrame(animate);
-    };
-    animate();
+    });
 
     return () => {
-      cancelAnimationFrame(frame);
+      stopAnimation();
       observer.disconnect();
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.LineSegments) {

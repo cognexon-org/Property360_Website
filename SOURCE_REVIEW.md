@@ -4,7 +4,7 @@ The supplied product documentation and source archives were reviewed before crea
 
 ## Inputs reviewed
 
-- `PropertyTour360_Final_Product_Documentation_v1.0.docx`
+- `KalpAI_Final_Product_Documentation_v1.0.docx`
 - Android capture source versions 1.0, 1.1, 2.0 and the two supplied 3D/Mode A archives
 - Backend source versions 1.0, v1 and Mode A v1.1
 - Designer Studio v1.0

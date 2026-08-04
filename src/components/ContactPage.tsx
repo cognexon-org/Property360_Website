@@ -18,7 +18,7 @@ import { MarketingNav } from './MarketingNav';
 export function ContactPage() {
   const [name, setName] = useState('');
   const [company, setCompany] = useState('');
-  const [interest, setInterest] = useState('PropertyTour360 product pilot');
+  const [interest, setInterest] = useState('KalpAI product pilot');
   const [message, setMessage] = useState('');
   const [copied, setCopied] = useState(false);
 
@@ -105,7 +105,7 @@ export function ContactPage() {
               <div className="mt-7 grid gap-5 sm:grid-cols-2">
                 <label className="contact-field"><span>Name</span><input value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" /></label>
                 <label className="contact-field"><span>Company</span><input value={company} onChange={(event) => setCompany(event.target.value)} placeholder="Company or independent" /></label>
-                <label className="contact-field sm:col-span-2"><span>Interested in</span><select value={interest} onChange={(event) => setInterest(event.target.value)}><option>PropertyTour360 product pilot</option><option>Custom software development</option><option>Web & mobile application</option><option>SaaS product development</option><option>Automation & workflow system</option><option>AI-powered integration</option><option>Technology partnership</option></select></label>
+                <label className="contact-field sm:col-span-2"><span>Interested in</span><select value={interest} onChange={(event) => setInterest(event.target.value)}><option>KalpAI product pilot</option><option>Custom software development</option><option>Web & mobile application</option><option>SaaS product development</option><option>Automation & workflow system</option><option>AI-powered integration</option><option>Technology partnership</option></select></label>
                 <label className="contact-field sm:col-span-2"><span>Project details</span><textarea rows={7} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Tell us about the problem, users, expected timeline and the outcome you want to create." /></label>
               </div>
               <div className="mt-6 rounded-2xl border border-emerald-200/10 bg-emerald-200/[0.035] p-4 text-xs leading-5 text-white/40"><div className="flex gap-2"><Sparkles className="mt-0.5 size-4 shrink-0 text-emerald-200" /><span>No website backend is connected in this demo. “Email Cognexon” opens your mail application with the enquiry prepared; “Copy enquiry” keeps a portable text version.</span></div></div>

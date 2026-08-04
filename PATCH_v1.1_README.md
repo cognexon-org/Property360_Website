@@ -1,12 +1,12 @@
-# PropertyTour360 Website v1.1 — Improvement Patch
+# KalpAI Website v1.1 — Improvement Patch
 
-This archive contains **only changed and newly added files** for `PropertyTour360_Website_v1.0`.
+This archive contains **only changed and newly added files** for `KalpAI_Website_v1.0`.
 
 ## Apply the patch
 
-1. Extract the original `PropertyTour360_Website_v1.0.zip`.
+1. Extract the original `KalpAI_Website_v1.0.zip`.
 2. Extract this patch ZIP beside it.
-3. Copy the patch's `PropertyTour360_Website/` folder over the original folder and allow files to be replaced.
+3. Copy the patch's `KalpAI_Website/` folder over the original folder and allow files to be replaced.
 4. Run `start-demo.sh` or `start-demo.bat` as before.
 
 The patch includes both editable `src/` files and matching ready-to-serve `dist/` files.

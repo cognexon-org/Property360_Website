@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import { AboutPage } from './components/AboutPage';
-import { ContactPage } from './components/ContactPage';
-import { LandingPage } from './components/LandingPage';
-import { StudioPage } from './components/StudioPage';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useTrials } from './hooks/useTrials';
+
+const AboutPage = lazy(() => import('./components/AboutPage').then((module) => ({ default: module.AboutPage })));
+const ContactPage = lazy(() => import('./components/ContactPage').then((module) => ({ default: module.ContactPage })));
+const LandingPage = lazy(() => import('./components/LandingPage').then((module) => ({ default: module.LandingPage })));
+const StudioPage = lazy(() => import('./components/StudioPage').then((module) => ({ default: module.StudioPage })));
 
 type Route = 'home' | 'studio' | 'about' | 'contact';
 
@@ -13,6 +14,10 @@ function currentRoute(): Route {
   if (hash.startsWith('#about')) return 'about';
   if (hash.startsWith('#contact')) return 'contact';
   return 'home';
+}
+
+function RouteFallback() {
+  return <div className="min-h-screen bg-[#07100f]" aria-label="Loading page" />;
 }
 
 export default function App() {
@@ -50,11 +55,11 @@ export default function App() {
     window.scrollTo({ top: 0 });
   }
 
-  if (route === 'about') return <AboutPage />;
-  if (route === 'contact') return <ContactPage />;
-
-  if (route === 'studio' && activeProject) {
-    return (
+  let page: ReactNode;
+  if (route === 'about') page = <AboutPage />;
+  else if (route === 'contact') page = <ContactPage />;
+  else if (route === 'studio' && activeProject) {
+    page = (
       <StudioPage
         project={activeProject}
         projects={state.projects}
@@ -65,15 +70,17 @@ export default function App() {
         onExit={exitStudio}
       />
     );
+  } else {
+    page = (
+      <LandingPage
+        trialsUsed={state.used}
+        trialsRemaining={trialsRemaining}
+        hasProjects={state.projects.length > 0}
+        onStart={startTrial}
+        onOpenStudio={openStudio}
+      />
+    );
   }
 
-  return (
-    <LandingPage
-      trialsUsed={state.used}
-      trialsRemaining={trialsRemaining}
-      hasProjects={state.projects.length > 0}
-      onStart={startTrial}
-      onOpenStudio={openStudio}
-    />
-  );
+  return <Suspense fallback={<RouteFallback />}>{page}</Suspense>;
 }

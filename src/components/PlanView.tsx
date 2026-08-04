@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { furnitureFootprints } from './StudioScene';
+import { furnitureFootprints } from './furnitureFootprints';
 import type { FurnitureItem, StudioProject } from '../types';
 
 interface PlanViewProps {

@@ -73,10 +73,10 @@ const html = `<!doctype html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#07100f" />
-  <meta name="description" content="PropertyTour360 — immersive property tours and a browser-based 3D interior design studio." />
+  <meta name="description" content="KalpAI — immersive property tours and a browser-based 3D interior design studio." />
   <link rel="icon" type="image/svg+xml" href="./brand-mark.svg" />
   <link rel="stylesheet" href="./styles.css" />
-  <title>PropertyTour360 — Tour reality. Design possibility.</title>
+  <title>KalpAI — Tour reality. Design possibility.</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {

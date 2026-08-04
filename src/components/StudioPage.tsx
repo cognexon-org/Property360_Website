@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Box,
@@ -33,7 +33,8 @@ import { accentSwatches, floorPresets, furnitureCatalog, makeFurniture, moodPres
 import type { CameraView, FurnitureItem, FurnitureKind, StudioProject, StudioView, TransformMode } from '../types';
 import { Brand } from './Brand';
 import { PlanView } from './PlanView';
-import { StudioScene } from './StudioScene';
+
+const StudioScene = lazy(() => import('./StudioScene').then((module) => ({ default: module.StudioScene })));
 
 interface StudioPageProps {
   project: StudioProject;
@@ -170,7 +171,7 @@ export function StudioPage({ project, projects, trialsRemaining, onPersist, onSe
   }
 
   function exportProject() {
-    downloadText(`${working.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`, JSON.stringify({ product: 'PropertyTour360', modelStatus: 'CONCEPT_RENDER_SUBJECT_TO_VERIFICATION', ...working }, null, 2));
+    downloadText(`${working.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`, JSON.stringify({ product: 'KalpAI', modelStatus: 'CONCEPT_RENDER_SUBJECT_TO_VERIFICATION', ...working }, null, 2));
     setToast('Project JSON exported.');
   }
 
@@ -260,7 +261,9 @@ export function StudioPage({ project, projects, trialsRemaining, onPersist, onSe
 
           <div className="studio-canvas" onKeyDown={(event) => { if ((event.key === 'Delete' || event.key === 'Backspace') && selectedItem) deleteSelected(); }} tabIndex={0}>
             {studioView === '3d' ? (
-              <StudioScene project={working} selectedId={selectedId} transformMode={transformMode} cameraView={cameraView} snapshotToken={snapshotToken} onSelect={setSelectedId} onChangeItem={updateItem} />
+              <Suspense fallback={<div className="absolute inset-0 bg-[#0b1212]" aria-label="Loading 3D studio" />}>
+                <StudioScene project={working} selectedId={selectedId} transformMode={transformMode} cameraView={cameraView} snapshotToken={snapshotToken} onSelect={setSelectedId} onChangeItem={updateItem} />
+              </Suspense>
             ) : (
               <PlanView project={working} selectedId={selectedId} onSelect={setSelectedId} onChangeItem={updateItem} />
             )}

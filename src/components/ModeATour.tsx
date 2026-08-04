@@ -13,6 +13,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import * as THREE from 'three';
+import { createVisibilityRafLoop } from '../utils/visibilityRafLoop';
 
 type MoveCommand = 'forward' | 'backward' | 'left' | 'right';
 
@@ -91,7 +92,7 @@ export function ModeATour() {
   const resetTour = useCallback(() => {
     const camera = cameraRef.current;
     if (!camera) return;
-    camera.position.set(0, 1.58, 4.25);
+    camera.position.set(0, 1.58, -1.2);
     yawRef.current = Math.PI;
     targetRef.current = null;
     setRoom('Living room');
@@ -124,7 +125,7 @@ export function ModeATour() {
     scene.fog = new THREE.Fog(0x101716, 8, 19);
 
     const camera = new THREE.PerspectiveCamera(67, 1, 0.08, 60);
-    camera.position.set(0, 1.58, 4.25);
+    camera.position.set(0, 1.58, -1.2);
     cameraRef.current = camera;
 
     const house = new THREE.Group();
@@ -274,9 +275,8 @@ export function ModeATour() {
     observer.observe(host);
     resize();
 
-    let frame = 0;
     let last = performance.now();
-    const animate = (now: number) => {
+    const stopAnimation = createVisibilityRafLoop(host, (now) => {
       const delta = Math.min(0.035, (now - last) / 1000);
       last = now;
       const keys = keysRef.current;
@@ -319,12 +319,10 @@ export function ModeATour() {
         ring.scale.setScalar(pulse);
       });
       renderer.render(scene, camera);
-      frame = requestAnimationFrame(animate);
-    };
-    frame = requestAnimationFrame(animate);
+    });
 
     return () => {
-      cancelAnimationFrame(frame);
+      stopAnimation();
       observer.disconnect();
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);

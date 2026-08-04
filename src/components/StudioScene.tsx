@@ -4,7 +4,9 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import type { CameraView, FurnitureItem, FurnitureKind, StudioProject, TransformMode } from '../types';
+import type { CameraView, FurnitureItem, RoomConfig, StudioProject, TransformMode } from '../types';
+import { createVisibilityRafLoop } from '../utils/visibilityRafLoop';
+import { furnitureFootprints } from './furnitureFootprints';
 
 interface StudioSceneProps {
   project: StudioProject;
@@ -15,16 +17,6 @@ interface StudioSceneProps {
   onSelect: (id: string | null) => void;
   onChangeItem: (item: FurnitureItem) => void;
 }
-
-export const furnitureFootprints: Record<FurnitureKind, [number, number, number]> = {
-  sofa: [2.2, 0.88, 0.82],
-  chair: [0.78, 0.78, 0.92],
-  table: [1.18, 0.76, 0.46],
-  bed: [2.05, 1.65, 0.58],
-  cabinet: [1.45, 0.48, 1.85],
-  plant: [0.72, 0.72, 1.45],
-  lamp: [0.65, 0.65, 1.75]
-};
 
 function standard(color: string | number, roughness = 0.65, metalness = 0.02) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness });
@@ -246,8 +238,277 @@ function makeWindowTexture() {
   return texture;
 }
 
+interface RoomBuild {
+  group: THREE.Group;
+  grid: THREE.GridHelper;
+  textures: THREE.Texture[];
+}
+
+interface SceneRuntime {
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  renderer: THREE.WebGLRenderer;
+  controls: OrbitControls;
+  transform: TransformControls;
+  itemsRoot: THREE.Group;
+  itemGroups: Map<string, THREE.Group>;
+  itemSignatures: Map<string, string>;
+  roomGroup: THREE.Group | null;
+  roomTextures: THREE.Texture[];
+  grid: THREE.GridHelper | null;
+  selectionBox: THREE.BoxHelper | null;
+}
+
+function disposeObject3D(root: THREE.Object3D) {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+
+  root.traverse((object) => {
+    const renderable = object as THREE.Object3D & {
+      geometry?: THREE.BufferGeometry;
+      material?: THREE.Material | THREE.Material[];
+    };
+    if (renderable.geometry) geometries.add(renderable.geometry);
+    if (Array.isArray(renderable.material)) renderable.material.forEach((material) => materials.add(material));
+    else if (renderable.material) materials.add(renderable.material);
+    if (object instanceof THREE.Light && 'shadow' in object) {
+      const shadow = (object as THREE.DirectionalLight | THREE.SpotLight).shadow;
+      shadow.map?.dispose();
+    }
+  });
+
+  root.removeFromParent();
+  geometries.forEach((geometry) => geometry.dispose());
+  materials.forEach((material) => material.dispose());
+}
+
+function disposeSelectionBox(runtime: SceneRuntime) {
+  if (!runtime.selectionBox) return;
+  disposeObject3D(runtime.selectionBox);
+  runtime.selectionBox = null;
+}
+
+function buildRoom(room: RoomConfig): RoomBuild {
+  const group = new THREE.Group();
+  const floorTexture = makeWoodTexture(room.floorColor);
+  const rugTexture = makeRugTexture();
+  const windowTexture = makeWindowTexture();
+  const floorMaterial = new THREE.MeshPhysicalMaterial({ map: floorTexture, roughness: 0.66, metalness: 0.02, clearcoat: 0.28, clearcoatRoughness: 0.45 });
+  const wallMaterial = standard(room.wallColor, 0.86);
+  const accentMaterial = standard(room.accentColor, 0.82);
+  const trimMaterial = physical('#e6e5de', 0.72, 0.01, 0.18);
+  const darkTrim = physical('#1b2422', 0.48, 0.26, 0.3);
+
+  const stage = addRounded(group, [room.width + 0.65, 0.24, room.depth + 0.65], physical('#111d1b', 0.48, 0.25, 0.35), [0, -0.23, 0], 0.12);
+  stage.receiveShadow = true;
+  const floor = addRounded(group, [room.width, 0.12, room.depth], floorMaterial, [0, -0.07, 0], 0.04);
+  floor.receiveShadow = true;
+
+  const windowWidth = Math.min(2.3, room.width * 0.39);
+  const windowHeight = Math.min(1.58, room.height * 0.56);
+  const windowCenterX = room.width * 0.18;
+  const windowCenterY = room.height * 0.61;
+  const sillY = windowCenterY - windowHeight / 2;
+  const backZ = -room.depth / 2;
+  const wallThickness = 0.14;
+
+  const leftWidth = windowCenterX - windowWidth / 2 + room.width / 2;
+  const rightWidth = room.width - leftWidth - windowWidth;
+  addMesh(group, new THREE.BoxGeometry(leftWidth, room.height, wallThickness), accentMaterial, [-room.width / 2 + leftWidth / 2, room.height / 2, backZ]);
+  addMesh(group, new THREE.BoxGeometry(rightWidth, room.height, wallThickness), accentMaterial, [windowCenterX + windowWidth / 2 + rightWidth / 2, room.height / 2, backZ]);
+  addMesh(group, new THREE.BoxGeometry(windowWidth, sillY, wallThickness), accentMaterial, [windowCenterX, sillY / 2, backZ]);
+  addMesh(group, new THREE.BoxGeometry(windowWidth, room.height - (windowCenterY + windowHeight / 2), wallThickness), accentMaterial, [windowCenterX, windowCenterY + windowHeight / 2 + (room.height - (windowCenterY + windowHeight / 2)) / 2, backZ]);
+
+  const leftWall = addMesh(group, new THREE.BoxGeometry(wallThickness, room.height, room.depth), wallMaterial, [-room.width / 2, room.height / 2, 0]);
+  const rightWall = addMesh(group, new THREE.BoxGeometry(wallThickness, room.height, room.depth), wallMaterial, [room.width / 2, room.height / 2, 0]);
+  leftWall.receiveShadow = true;
+  rightWall.receiveShadow = true;
+
+  addRounded(group, [room.width, 0.095, 0.09], trimMaterial, [0, 0.07, backZ + 0.11], 0.02);
+  addRounded(group, [0.09, 0.095, room.depth], trimMaterial, [-room.width / 2 + 0.11, 0.07, 0], 0.02);
+  addRounded(group, [0.09, 0.095, room.depth], trimMaterial, [room.width / 2 - 0.11, 0.07, 0], 0.02);
+  const slatStart = -room.width / 2 + 0.36;
+  for (let index = 0; index < 8; index += 1) addRounded(group, [0.055, room.height * 0.68, 0.045], darkTrim, [slatStart + index * 0.12, room.height * 0.47, backZ + 0.095], 0.012);
+  addMesh(group, new THREE.TorusGeometry(0.52, 0.025, 10, 64), new THREE.MeshStandardMaterial({ color: '#d4c19c', emissive: '#ffe0a2', emissiveIntensity: 1.15, roughness: 0.35, metalness: 0.55 }), [0.2, room.height - 0.08, 0.05], [Math.PI / 2, 0, 0]);
+
+  const outside = addMesh(group, new THREE.PlaneGeometry(windowWidth * 1.18, windowHeight * 1.15), new THREE.MeshBasicMaterial({ map: windowTexture, toneMapped: false }), [windowCenterX, windowCenterY, backZ - 0.13]);
+  outside.receiveShadow = false;
+  const glass = addMesh(group, new THREE.PlaneGeometry(windowWidth, windowHeight), new THREE.MeshPhysicalMaterial({ color: '#a9dce3', transmission: 0.42, transparent: true, opacity: 0.5, roughness: 0.08, metalness: 0.04, thickness: 0.08 }), [windowCenterX, windowCenterY, backZ + 0.075]);
+  glass.receiveShadow = false;
+  const frameDepth = 0.08;
+  [[windowWidth + 0.16, 0.07, 0, windowHeight / 2 + 0.055], [windowWidth + 0.16, 0.07, 0, -windowHeight / 2 - 0.055], [0.07, windowHeight + 0.16, -windowWidth / 2 - 0.055, 0], [0.07, windowHeight + 0.16, windowWidth / 2 + 0.055, 0], [0.055, windowHeight, 0, 0]].forEach(([width, height, x, y]) => addRounded(group, [width, height, frameDepth], trimMaterial, [windowCenterX + x, windowCenterY + y, backZ + 0.11], 0.015));
+  addRounded(group, [windowWidth + 0.3, 0.1, 0.28], trimMaterial, [windowCenterX, sillY - 0.03, backZ + 0.2], 0.025);
+
+  const curtainMaterial = new THREE.MeshPhysicalMaterial({ color: '#d7ddd6', roughness: 0.9, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
+  const curtainLeft = addMesh(group, new THREE.PlaneGeometry(0.55, windowHeight + 0.5, 8, 16), curtainMaterial, [windowCenterX - windowWidth / 2 - 0.3, windowCenterY, backZ + 0.17]);
+  const curtainRight = addMesh(group, new THREE.PlaneGeometry(0.55, windowHeight + 0.5, 8, 16), curtainMaterial, [windowCenterX + windowWidth / 2 + 0.3, windowCenterY, backZ + 0.17]);
+  [curtainLeft, curtainRight].forEach((curtain, side) => {
+    const positions = curtain.geometry.attributes.position as THREE.BufferAttribute;
+    for (let index = 0; index < positions.count; index += 1) {
+      const x = positions.getX(index);
+      positions.setZ(index, Math.sin((x + side) * 18) * 0.035);
+    }
+    positions.needsUpdate = true;
+  });
+
+  const rug = addMesh(group, new THREE.PlaneGeometry(Math.min(3.4, room.width * 0.63), Math.min(2.45, room.depth * 0.56)), new THREE.MeshStandardMaterial({ map: rugTexture, roughness: 1 }), [0, 0.012, 0.18], [-Math.PI / 2, 0, 0]);
+  rug.receiveShadow = true;
+
+  const grid = new THREE.GridHelper(Math.max(room.width, room.depth) * 2.8, 34, 0x64ffd0, 0x27443d);
+  grid.position.y = -0.012;
+  const gridMaterial = grid.material as THREE.Material;
+  gridMaterial.transparent = true;
+  gridMaterial.opacity = 0.07;
+  group.add(grid);
+
+  group.add(new THREE.HemisphereLight(0xd9fff3, 0x101615, 2.25));
+  const sun = new THREE.DirectionalLight(0xfff5df, 4.4);
+  sun.position.set(-4.5, 8.5, 5.5);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = 0.5;
+  sun.shadow.camera.far = 35;
+  sun.shadow.camera.left = -10;
+  sun.shadow.camera.right = 10;
+  sun.shadow.camera.top = 10;
+  sun.shadow.camera.bottom = -10;
+  group.add(sun);
+  const moodLight = new THREE.PointLight(room.accentColor, 7.5, 12, 2);
+  moodLight.position.set(-room.width * 0.34, 2.25, room.depth * 0.25);
+  group.add(moodLight);
+  const windowLight = new THREE.SpotLight(0xc8f4ff, 26, 12, Math.PI / 4.4, 0.65, 1.6);
+  windowLight.position.set(windowCenterX, windowCenterY + 0.4, backZ + 0.35);
+  windowLight.target.position.set(-0.25, 0, 1.5);
+  windowLight.castShadow = true;
+  group.add(windowLight, windowLight.target);
+  const warmFill = new THREE.PointLight(0xffd49b, 5.8, 9, 2);
+  warmFill.position.set(room.width * 0.35, 1.8, room.depth * 0.28);
+  group.add(warmFill);
+
+  return { group, grid, textures: [floorTexture, rugTexture, windowTexture] };
+}
+
+function syncFurniture(runtime: SceneRuntime, items: FurnitureItem[]) {
+  const nextIds = new Set(items.map((item) => item.id));
+
+  runtime.itemGroups.forEach((group, id) => {
+    if (nextIds.has(id)) return;
+    if (runtime.transform.object === group) runtime.transform.detach();
+    disposeObject3D(group);
+    runtime.itemGroups.delete(id);
+    runtime.itemSignatures.delete(id);
+  });
+
+  items.forEach((item) => {
+    const signature = `${item.kind}:${item.color}`;
+    let group = runtime.itemGroups.get(item.id);
+
+    if (!group || runtime.itemSignatures.get(item.id) !== signature) {
+      if (group) {
+        if (runtime.transform.object === group) runtime.transform.detach();
+        disposeObject3D(group);
+      }
+      group = furnitureGroup(item);
+      runtime.itemsRoot.add(group);
+      runtime.itemGroups.set(item.id, group);
+      runtime.itemSignatures.set(item.id, signature);
+    }
+
+    group.position.set(item.x, 0, item.z);
+    group.rotation.y = item.rotation;
+    group.scale.setScalar(item.scale);
+  });
+}
+
+function applyCameraView(runtime: SceneRuntime, cameraView: CameraView, room: RoomConfig) {
+  const { camera, controls, grid } = runtime;
+  const span = Math.max(room.width, room.depth);
+  controls.enableRotate = true;
+  controls.minDistance = 2;
+  controls.maxDistance = 24;
+  controls.maxPolarAngle = Math.PI * 0.495;
+
+  if (cameraView === 'top') {
+    camera.position.set(0, Math.max(10, span * 1.75), 0.01);
+    controls.target.set(0, 0, 0);
+    controls.enableRotate = false;
+  } else if (cameraView === 'walkthrough') {
+    camera.position.set(0, 1.62, room.depth * 0.34);
+    controls.target.set(0, 1.35, -room.depth * 0.44);
+    controls.minDistance = 0.3;
+    controls.maxDistance = 6;
+    controls.maxPolarAngle = Math.PI * 0.72;
+  } else {
+    camera.position.set(span * 0.94, Math.max(4.25, room.height * 1.78), span * 1.08);
+    controls.target.set(0, room.height * 0.42, 0);
+  }
+
+  if (grid) (grid.material as THREE.Material).opacity = cameraView === 'top' ? 0.17 : 0.07;
+  controls.update();
+}
+
+function renderRuntime(runtime: SceneRuntime) {
+  runtime.controls.update();
+  runtime.selectionBox?.update();
+  runtime.renderer.render(runtime.scene, runtime.camera);
+}
+
+function downloadSnapshot(runtime: SceneRuntime, projectName: string) {
+  const { renderer, scene, camera } = runtime;
+  const width = Math.max(1, renderer.domElement.width);
+  const height = Math.max(1, renderer.domElement.height);
+  const renderTarget = new THREE.WebGLRenderTarget(width, height, { depthBuffer: true, stencilBuffer: false });
+  renderTarget.texture.colorSpace = THREE.SRGBColorSpace;
+  const previousTarget = renderer.getRenderTarget();
+
+  try {
+    renderRuntime(runtime);
+    renderer.setRenderTarget(renderTarget);
+    renderer.render(scene, camera);
+    const pixels = new Uint8Array(width * height * 4);
+    renderer.readRenderTargetPixels(renderTarget, 0, 0, width, height, pixels);
+    renderer.setRenderTarget(previousTarget);
+    renderer.render(scene, camera);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    const imageData = context.createImageData(width, height);
+    const rowLength = width * 4;
+    for (let y = 0; y < height; y += 1) {
+      const sourceStart = (height - y - 1) * rowLength;
+      imageData.data.set(pixels.subarray(sourceStart, sourceStart + rowLength), y * rowLength);
+    }
+    context.putImageData(imageData, 0, 0);
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const anchor = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      anchor.href = url;
+      anchor.download = `${projectName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-concept.png`;
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    }, 'image/png');
+  } finally {
+    renderer.setRenderTarget(previousTarget);
+    renderTarget.dispose();
+  }
+}
+
 export function StudioScene({ project, selectedId, transformMode, cameraView, snapshotToken, onSelect, onChangeItem }: StudioSceneProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const runtimeRef = useRef<SceneRuntime | null>(null);
+  const projectRef = useRef(project);
+  const selectedIdRef = useRef(selectedId);
+  const onSelectRef = useRef(onSelect);
+  const onChangeItemRef = useRef(onChangeItem);
+
+  projectRef.current = project;
+  selectedIdRef.current = selectedId;
+  onSelectRef.current = onSelect;
+  onChangeItemRef.current = onChangeItem;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -258,7 +519,7 @@ export function StudioScene({ project, selectedId, transformMode, cameraView, sn
     scene.fog = new THREE.FogExp2('#0b1212', 0.018);
 
     const camera = new THREE.PerspectiveCamera(43, 1, 0.05, 120);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -269,7 +530,8 @@ export function StudioScene({ project, selectedId, transformMode, cameraView, sn
 
     const environment = new RoomEnvironment();
     const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(environment, 0.035).texture;
+    const environmentTarget = pmrem.fromScene(environment, 0.035);
+    scene.environment = environmentTarget.texture;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -278,128 +540,41 @@ export function StudioScene({ project, selectedId, transformMode, cameraView, sn
     controls.maxDistance = 24;
     controls.maxPolarAngle = Math.PI * 0.495;
 
-    const room = project.room;
-    const floorTexture = makeWoodTexture(room.floorColor);
-    const rugTexture = makeRugTexture();
-    const windowTexture = makeWindowTexture();
-    const floorMaterial = new THREE.MeshPhysicalMaterial({ map: floorTexture, roughness: 0.66, metalness: 0.02, clearcoat: 0.28, clearcoatRoughness: 0.45 });
-    const wallMaterial = standard(room.wallColor, 0.86);
-    const accentMaterial = standard(room.accentColor, 0.82);
-    const trimMaterial = physical('#e6e5de', 0.72, 0.01, 0.18);
-    const darkTrim = physical('#1b2422', 0.48, 0.26, 0.3);
-
-    const stage = addRounded(scene, [room.width + 0.65, 0.24, room.depth + 0.65], physical('#111d1b', 0.48, 0.25, 0.35), [0, -0.23, 0], 0.12);
-    stage.receiveShadow = true;
-    const floor = addRounded(scene, [room.width, 0.12, room.depth], floorMaterial, [0, -0.07, 0], 0.04);
-    floor.receiveShadow = true;
-
-    const windowWidth = Math.min(2.3, room.width * 0.39);
-    const windowHeight = Math.min(1.58, room.height * 0.56);
-    const windowCenterX = room.width * 0.18;
-    const windowCenterY = room.height * 0.61;
-    const sillY = windowCenterY - windowHeight / 2;
-    const backZ = -room.depth / 2;
-    const wallThickness = 0.14;
-
-    const leftWidth = windowCenterX - windowWidth / 2 + room.width / 2;
-    const rightWidth = room.width - leftWidth - windowWidth;
-    addMesh(scene, new THREE.BoxGeometry(leftWidth, room.height, wallThickness), accentMaterial, [-room.width / 2 + leftWidth / 2, room.height / 2, backZ]);
-    addMesh(scene, new THREE.BoxGeometry(rightWidth, room.height, wallThickness), accentMaterial, [windowCenterX + windowWidth / 2 + rightWidth / 2, room.height / 2, backZ]);
-    addMesh(scene, new THREE.BoxGeometry(windowWidth, sillY, wallThickness), accentMaterial, [windowCenterX, sillY / 2, backZ]);
-    addMesh(scene, new THREE.BoxGeometry(windowWidth, room.height - (windowCenterY + windowHeight / 2), wallThickness), accentMaterial, [windowCenterX, windowCenterY + windowHeight / 2 + (room.height - (windowCenterY + windowHeight / 2)) / 2, backZ]);
-
-    const leftWall = addMesh(scene, new THREE.BoxGeometry(wallThickness, room.height, room.depth), wallMaterial, [-room.width / 2, room.height / 2, 0]);
-    const rightWall = addMesh(scene, new THREE.BoxGeometry(wallThickness, room.height, room.depth), wallMaterial, [room.width / 2, room.height / 2, 0]);
-    leftWall.receiveShadow = true;
-    rightWall.receiveShadow = true;
-
-    // Skirting, wall slats and a ceiling lighting detail.
-    addRounded(scene, [room.width, 0.095, 0.09], trimMaterial, [0, 0.07, backZ + 0.11], 0.02);
-    addRounded(scene, [0.09, 0.095, room.depth], trimMaterial, [-room.width / 2 + 0.11, 0.07, 0], 0.02);
-    addRounded(scene, [0.09, 0.095, room.depth], trimMaterial, [room.width / 2 - 0.11, 0.07, 0], 0.02);
-    const slatStart = -room.width / 2 + 0.36;
-    for (let index = 0; index < 8; index += 1) addRounded(scene, [0.055, room.height * 0.68, 0.045], darkTrim, [slatStart + index * 0.12, room.height * 0.47, backZ + 0.095], 0.012);
-    addMesh(scene, new THREE.TorusGeometry(0.52, 0.025, 10, 64), new THREE.MeshStandardMaterial({ color: '#d4c19c', emissive: '#ffe0a2', emissiveIntensity: 1.15, roughness: 0.35, metalness: 0.55 }), [0.2, room.height - 0.08, 0.05], [Math.PI / 2, 0, 0]);
-
-    const outside = addMesh(scene, new THREE.PlaneGeometry(windowWidth * 1.18, windowHeight * 1.15), new THREE.MeshBasicMaterial({ map: windowTexture, toneMapped: false }), [windowCenterX, windowCenterY, backZ - 0.13]);
-    outside.receiveShadow = false;
-    const glass = addMesh(scene, new THREE.PlaneGeometry(windowWidth, windowHeight), new THREE.MeshPhysicalMaterial({ color: '#a9dce3', transmission: 0.42, transparent: true, opacity: 0.5, roughness: 0.08, metalness: 0.04, thickness: 0.08 }), [windowCenterX, windowCenterY, backZ + 0.075]);
-    glass.receiveShadow = false;
-    const frameDepth = 0.08;
-    [[windowWidth + 0.16, 0.07, 0, windowHeight / 2 + 0.055], [windowWidth + 0.16, 0.07, 0, -windowHeight / 2 - 0.055], [0.07, windowHeight + 0.16, -windowWidth / 2 - 0.055, 0], [0.07, windowHeight + 0.16, windowWidth / 2 + 0.055, 0], [0.055, windowHeight, 0, 0]].forEach(([width, height, x, y]) => addRounded(scene, [width, height, frameDepth], trimMaterial, [windowCenterX + x, windowCenterY + y, backZ + 0.11], 0.015));
-    addRounded(scene, [windowWidth + 0.3, 0.1, 0.28], trimMaterial, [windowCenterX, sillY - 0.03, backZ + 0.2], 0.025);
-
-    // Linen curtains add softness and depth without external assets.
-    const curtainMaterial = new THREE.MeshPhysicalMaterial({ color: '#d7ddd6', roughness: 0.9, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
-    const curtainLeft = addMesh(scene, new THREE.PlaneGeometry(0.55, windowHeight + 0.5, 8, 16), curtainMaterial, [windowCenterX - windowWidth / 2 - 0.3, windowCenterY, backZ + 0.17]);
-    const curtainRight = addMesh(scene, new THREE.PlaneGeometry(0.55, windowHeight + 0.5, 8, 16), curtainMaterial, [windowCenterX + windowWidth / 2 + 0.3, windowCenterY, backZ + 0.17]);
-    [curtainLeft, curtainRight].forEach((curtain, side) => {
-      const positions = curtain.geometry.attributes.position as THREE.BufferAttribute;
-      for (let index = 0; index < positions.count; index += 1) {
-        const x = positions.getX(index);
-        positions.setZ(index, Math.sin((x + side) * 18) * 0.035);
-      }
-      positions.needsUpdate = true;
-    });
-
-    const rug = addMesh(scene, new THREE.PlaneGeometry(Math.min(3.4, room.width * 0.63), Math.min(2.45, room.depth * 0.56)), new THREE.MeshStandardMaterial({ map: rugTexture, roughness: 1 }), [0, 0.012, 0.18], [-Math.PI / 2, 0, 0]);
-    rug.receiveShadow = true;
-
-    const itemGroups = new Map<string, THREE.Group>();
-    project.items.forEach((item) => {
-      const group = furnitureGroup(item);
-      scene.add(group);
-      itemGroups.set(item.id, group);
-    });
-
-    const grid = new THREE.GridHelper(Math.max(room.width, room.depth) * 2.8, 34, 0x64ffd0, 0x27443d);
-    grid.position.y = -0.012;
-    (grid.material as THREE.Material).transparent = true;
-    (grid.material as THREE.Material).opacity = cameraView === 'top' ? 0.17 : 0.07;
-    scene.add(grid);
-
-    scene.add(new THREE.HemisphereLight(0xd9fff3, 0x101615, 2.25));
-    const sun = new THREE.DirectionalLight(0xfff5df, 4.4);
-    sun.position.set(-4.5, 8.5, 5.5);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.near = 0.5;
-    sun.shadow.camera.far = 35;
-    sun.shadow.camera.left = -10;
-    sun.shadow.camera.right = 10;
-    sun.shadow.camera.top = 10;
-    sun.shadow.camera.bottom = -10;
-    scene.add(sun);
-    const moodLight = new THREE.PointLight(room.accentColor, 7.5, 12, 2);
-    moodLight.position.set(-room.width * 0.34, 2.25, room.depth * 0.25);
-    scene.add(moodLight);
-    const windowLight = new THREE.SpotLight(0xc8f4ff, 26, 12, Math.PI / 4.4, 0.65, 1.6);
-    windowLight.position.set(windowCenterX, windowCenterY + 0.4, backZ + 0.35);
-    windowLight.target.position.set(-0.25, 0, 1.5);
-    windowLight.castShadow = true;
-    scene.add(windowLight, windowLight.target);
-    const warmFill = new THREE.PointLight(0xffd49b, 5.8, 9, 2);
-    warmFill.position.set(room.width * 0.35, 1.8, room.depth * 0.28);
-    scene.add(warmFill);
+    const itemsRoot = new THREE.Group();
+    scene.add(itemsRoot);
 
     const transform = new TransformControls(camera, renderer.domElement);
-    transform.setMode(transformMode);
     transform.setSpace('local');
     transform.setSize(0.72);
     scene.add(transform.getHelper());
-    const selectedGroup = selectedId ? itemGroups.get(selectedId) : undefined;
-    if (selectedGroup) transform.attach(selectedGroup);
 
-    const selectionBox = selectedGroup ? new THREE.BoxHelper(selectedGroup, new THREE.Color('#6effcf')) : null;
-    if (selectionBox) scene.add(selectionBox);
+    const runtime: SceneRuntime = {
+      scene,
+      camera,
+      renderer,
+      controls,
+      transform,
+      itemsRoot,
+      itemGroups: new Map(),
+      itemSignatures: new Map(),
+      roomGroup: null,
+      roomTextures: [],
+      grid: null,
+      selectionBox: null
+    };
+    runtimeRef.current = runtime;
 
-    const selectedItem = selectedId ? project.items.find((entry) => entry.id === selectedId) : undefined;
     const onTransformMouseUp = () => {
+      const currentSelectedId = selectedIdRef.current;
+      if (!currentSelectedId) return;
+      const selectedItem = projectRef.current.items.find((item) => item.id === currentSelectedId);
+      const selectedGroup = runtime.itemGroups.get(currentSelectedId);
       if (!selectedItem || !selectedGroup) return;
+      const room = projectRef.current.room;
       const [width, depth] = furnitureFootprints[selectedItem.kind];
       const marginX = width * selectedGroup.scale.x * 0.35;
       const marginZ = depth * selectedGroup.scale.z * 0.35;
-      onChangeItem({
+      onChangeItemRef.current({
         ...selectedItem,
         x: Math.max(-room.width / 2 + marginX, Math.min(room.width / 2 - marginX, selectedGroup.position.x)),
         z: Math.max(-room.depth / 2 + marginZ, Math.min(room.depth / 2 - marginZ, selectedGroup.position.z)),
@@ -408,38 +583,23 @@ export function StudioScene({ project, selectedId, transformMode, cameraView, sn
       });
     };
     const onDragging = (event: { value: unknown }) => { controls.enabled = !event.value; };
+    const onObjectChange = () => runtime.selectionBox?.update();
     transform.addEventListener('mouseUp', onTransformMouseUp);
     transform.addEventListener('dragging-changed', onDragging as never);
-    transform.addEventListener('objectChange', () => selectionBox?.update());
-
-    const span = Math.max(room.width, room.depth);
-    if (cameraView === 'top') {
-      camera.position.set(0, Math.max(10, span * 1.75), 0.01);
-      controls.target.set(0, 0, 0);
-      controls.enableRotate = false;
-    } else if (cameraView === 'walkthrough') {
-      camera.position.set(0, 1.62, room.depth * 0.34);
-      controls.target.set(0, 1.35, -room.depth * 0.44);
-      controls.minDistance = 0.3;
-      controls.maxDistance = 6;
-      controls.maxPolarAngle = Math.PI * 0.72;
-    } else {
-      camera.position.set(span * 0.94, Math.max(4.25, room.height * 1.78), span * 1.08);
-      controls.target.set(0, room.height * 0.42, 0);
-    }
-    controls.update();
+    transform.addEventListener('objectChange', onObjectChange);
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     const onPointerDown = (event: PointerEvent) => {
       if ((transform as unknown as { dragging?: boolean }).dragging) return;
       const rect = renderer.domElement.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
       pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(Array.from(itemGroups.values()), true);
+      const hits = raycaster.intersectObjects(Array.from(runtime.itemGroups.values()), true);
       const hitId = hits.map((hit) => hit.object.userData.itemId as string | undefined).find(Boolean);
-      onSelect(hitId ?? null);
+      onSelectRef.current(hitId ?? null);
     };
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
 
@@ -449,58 +609,92 @@ export function StudioScene({ project, selectedId, transformMode, cameraView, sn
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
+      renderRuntime(runtime);
     };
-    const observer = new ResizeObserver(resize);
-    observer.observe(host);
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(host);
     resize();
 
-    if (snapshotToken > 0) {
-      requestAnimationFrame(() => {
-        renderer.render(scene, camera);
-        renderer.domElement.toBlob((blob) => {
-          if (!blob) return;
-          const anchor = document.createElement('a');
-          anchor.href = URL.createObjectURL(blob);
-          anchor.download = `${project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-concept.png`;
-          anchor.click();
-          URL.revokeObjectURL(anchor.href);
-        }, 'image/png');
-      });
-    }
-
-    let frame = 0;
-    const animate = () => {
-      controls.update();
-      selectionBox?.update();
-      renderer.render(scene, camera);
-      frame = requestAnimationFrame(animate);
-    };
-    animate();
+    const stopAnimation = createVisibilityRafLoop(host, () => renderRuntime(runtime));
 
     return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
+      stopAnimation();
+      resizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       transform.removeEventListener('mouseUp', onTransformMouseUp);
       transform.removeEventListener('dragging-changed', onDragging as never);
+      transform.removeEventListener('objectChange', onObjectChange);
       transform.detach();
       transform.dispose();
       controls.dispose();
-      scene.traverse((object) => {
-        if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments || object instanceof THREE.Line) {
-          object.geometry.dispose();
-          if (Array.isArray(object.material)) object.material.forEach((entry) => entry.dispose());
-          else object.material.dispose();
-        }
-      });
-      floorTexture.dispose();
-      rugTexture.dispose();
-      windowTexture.dispose();
+      disposeSelectionBox(runtime);
+      if (runtime.roomGroup) disposeObject3D(runtime.roomGroup);
+      runtime.roomTextures.forEach((texture) => texture.dispose());
+      runtime.itemGroups.forEach((group) => disposeObject3D(group));
+      runtime.itemGroups.clear();
+      environmentTarget.dispose();
       pmrem.dispose();
       renderer.dispose();
       renderer.domElement.remove();
+      runtimeRef.current = null;
     };
-  }, [cameraView, onChangeItem, onSelect, project, selectedId, snapshotToken, transformMode]);
+  }, []);
+
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (!runtime) return;
+    if (runtime.roomGroup) disposeObject3D(runtime.roomGroup);
+    runtime.roomTextures.forEach((texture) => texture.dispose());
+    const roomBuild = buildRoom(project.room);
+    runtime.roomGroup = roomBuild.group;
+    runtime.roomTextures = roomBuild.textures;
+    runtime.grid = roomBuild.grid;
+    runtime.scene.add(roomBuild.group);
+    applyCameraView(runtime, cameraView, project.room);
+    renderRuntime(runtime);
+  }, [project.room]);
+
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (!runtime) return;
+    syncFurniture(runtime, project.items);
+    renderRuntime(runtime);
+  }, [project.items]);
+
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (!runtime) return;
+    runtime.transform.setMode(transformMode);
+    renderRuntime(runtime);
+  }, [transformMode]);
+
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (!runtime) return;
+    applyCameraView(runtime, cameraView, project.room);
+    renderRuntime(runtime);
+  }, [cameraView, project.room]);
+
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (!runtime) return;
+    runtime.transform.detach();
+    disposeSelectionBox(runtime);
+    const selectedGroup = selectedId ? runtime.itemGroups.get(selectedId) : undefined;
+    if (selectedGroup) {
+      runtime.transform.attach(selectedGroup);
+      runtime.selectionBox = new THREE.BoxHelper(selectedGroup, new THREE.Color('#6effcf'));
+      runtime.scene.add(runtime.selectionBox);
+    }
+    renderRuntime(runtime);
+  }, [project.items, selectedId]);
+
+  useEffect(() => {
+    if (snapshotToken <= 0) return;
+    const runtime = runtimeRef.current;
+    if (!runtime) return;
+    downloadSnapshot(runtime, projectRef.current.name);
+  }, [snapshotToken]);
 
   return <div ref={hostRef} className="absolute inset-0" />;
 }

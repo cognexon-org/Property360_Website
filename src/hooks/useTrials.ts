@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { makeProject } from '../data';
 import type { StudioProject, TrialState } from '../types';
 
-const STORAGE_KEY = 'propertytour360-local-trials-v1';
+const STORAGE_KEY = 'KalpAI-local-trials-v1';
 const emptyState: TrialState = { used: 0, activeProjectId: null, projects: [] };
 
 function readState(): TrialState {

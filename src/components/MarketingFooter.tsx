@@ -7,7 +7,7 @@ export function MarketingFooter() {
       <div className="mx-auto grid max-w-[1320px] gap-9 px-5 md:grid-cols-[1.15fr_1fr_1fr] md:px-8">
         <div>
           <Brand />
-          <p className="mt-5 max-w-sm text-xs leading-6 text-white/32">PropertyTour360 is a Cognexon spatial product for connected property tours and editable interior concepts.</p>
+          <p className="mt-5 max-w-sm text-xs leading-6 text-white/32">KalpAI is a Cognexon spatial product for connected property tours and editable interior concepts.</p>
           <a className="mt-5 inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.17em] text-white/38 transition hover:text-emerald-200" href="https://www.cognexon.in/" target="_blank" rel="noreferrer">Visit Cognexon <ArrowUpRight className="size-3" /></a>
         </div>
         <div>

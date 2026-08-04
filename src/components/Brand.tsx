@@ -9,7 +9,7 @@ export function Brand({ compact = false }: { compact?: boolean }) {
         window.location.hash = '';
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }}
-      aria-label="PropertyTour360 home"
+      aria-label="KalpAI home"
     >
       <span className="relative grid size-10 place-items-center overflow-hidden rounded-[14px] border border-emerald-200/20 bg-emerald-300/10 shadow-glow">
         <span className="absolute inset-0 bg-[radial-gradient(circle_at_35%_20%,rgba(140,255,218,.45),transparent_45%)]" />
@@ -17,7 +17,7 @@ export function Brand({ compact = false }: { compact?: boolean }) {
       </span>
       {!compact && (
         <span>
-          <span className="block font-display text-[15px] font-semibold tracking-[-0.02em] text-white">PropertyTour<span className="text-emerald-300">360</span></span>
+          <span className="block font-display text-[15px] font-semibold tracking-[-0.02em] text-white">Kalp<span className="text-emerald-300">AI</span></span>
           <span className="block text-[9px] uppercase tracking-[0.25em] text-white/35">Spatial intelligence</span>
         </span>
       )}

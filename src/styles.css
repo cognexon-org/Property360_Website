@@ -80,11 +80,11 @@ button:disabled { cursor: not-allowed; opacity: .35; }
 }
 
 .section-kicker { font-size: .7rem; line-height: 1; font-weight: 700; text-transform: uppercase; letter-spacing: .22em; color: rgba(148,255,220,.74); }
-.section-title { font-family: Sora, Inter, sans-serif; font-size: clamp(2.55rem, 5.4vw, 5.6rem); line-height: .99; font-weight: 500; letter-spacing: -.058em; }
+.section-title { font-family: Sora, Inter, sans-serif; font-size: clamp(2.55rem, 5.4vw, 4.6rem); line-height: .99; font-weight: 500; letter-spacing: -.058em; }
 
 .mode-card {
   position: relative;
-  min-height: 500px;
+  min-height: 400px;
   overflow: hidden;
   border: 1px solid rgba(255,255,255,.08);
   border-radius: 30px;
