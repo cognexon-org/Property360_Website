@@ -368,11 +368,11 @@ export function HeroWorld() {
   }, []);
 
   return (
-    <div ref={hostRef} className="hero-world" aria-label="Animated furnished property model showing connected tour and design scan modes">
+    <div ref={hostRef} className="hero-world" aria-label="Animated spatial property model representing the ProgressionAi project reality layer">
       {failed && (
         <div className="hero-world-fallback">
           <div className="hero-fallback-house"><span /><span /><span /><span /></div>
-          <p>Interactive spatial model</p>
+          <p>Project reality layer</p>
         </div>
       )}
     </div>

@@ -171,7 +171,7 @@ export function StudioPage({ project, projects, trialsRemaining, onPersist, onSe
   }
 
   function exportProject() {
-    downloadText(`${working.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`, JSON.stringify({ product: 'KalpAI', modelStatus: 'CONCEPT_RENDER_SUBJECT_TO_VERIFICATION', ...working }, null, 2));
+    downloadText(`${working.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`, JSON.stringify({ product: 'ProgressionAi', module: 'Design Studio', platformLineage: 'KalpAI spatial architecture retained', modelStatus: 'CONCEPT_RENDER_SUBJECT_TO_VERIFICATION', ...working }, null, 2));
     setToast('Project JSON exported.');
   }
 
