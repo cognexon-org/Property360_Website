@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -26,13 +26,12 @@ import {
   WandSparkles,
   Workflow
 } from 'lucide-react';
+import { CinematicStage } from './CinematicStage';
+import { CinematicVideo } from './CinematicVideo';
 import { MarketingFooter } from './MarketingFooter';
 import { MarketingNav } from './MarketingNav';
 import { LazyMount } from './LazyMount';
 
-const HeroWorld = lazy(() =>
-  import('./HeroWorld').then((module) => ({ default: module.HeroWorld }))
-);
 
 const ModeATour = lazy(() =>
   import('./ModeATour').then((module) => ({ default: module.ModeATour }))
@@ -161,6 +160,8 @@ export function LandingPage({
   onStart,
   onOpenStudio
 }: LandingPageProps) {
+  const [walkthroughInteractive, setWalkthroughInteractive] = useState(false);
+
   const goToContact = () => {
     window.location.hash = 'contact';
   };
@@ -178,17 +179,47 @@ export function LandingPage({
 
       <main>
         {/* Hero Section */}
-        <section className="relative min-h-[900px] overflow-hidden pt-[72px] lg:min-h-screen">
+        <section className="progression-hero relative overflow-hidden pt-[72px]">
           <div className="hero-aurora absolute inset-0" />
-
-          <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.025)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.025)_1px,transparent_1px)] bg-[size:72px_72px] [mask-image:linear-gradient(to_bottom,black,transparent_86%)]" />
-
+          <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.022)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.022)_1px,transparent_1px)] bg-[size:72px_72px] [mask-image:linear-gradient(to_bottom,black,transparent_86%)]" />
           <div className="absolute left-[-14%] top-[12%] size-[520px] rounded-full bg-emerald-400/10 blur-[140px]" />
-          <div className="absolute right-[-8%] top-[16%] size-[540px] rounded-full bg-violet-500/15 blur-[150px]" />
 
-          <div className="relative mx-auto grid min-h-[calc(100vh-72px)] max-w-[1440px] items-center px-5 py-16 md:px-8 lg:grid-cols-[0.99fr_1.02fr] lg:gap-8 lg:py-8 xl:px-12">
-            <div className="relative z-10 max-w-[760px] py-12 lg:py-20">
-              <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-200/15 bg-emerald-300/[0.055] px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-200">
+          <CinematicStage className="hero-video-stage" initialActive>
+            <CinematicVideo
+              src="/Cinematic_slow_push_in_shot_of_gwr_video_mvp.mp4"
+              ariaLabel="Architect scanning a construction site with a smartphone spatial capture interface"
+              className="hero-background-media"
+              priority
+              playbackRate={0.9}
+            />
+
+            <div className="hero-video-blend" aria-hidden="true" />
+
+            {/* <div className="hero-record-card glass-float">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] uppercase tracking-[0.18em] text-white/48">
+                  Project record
+                </span>
+                <span className="size-2 rounded-full bg-emerald-300 shadow-[0_0_16px_rgba(110,255,207,.9)]" />
+              </div>
+             <div className="mt-3 flex items-end justify-between gap-4">
+                <div>
+                  <div className="text-2xl font-semibold tracking-tight">4 rooms</div>
+                  <div className="text-[11px] text-white/40">Indexed by place</div>
+                </div>
+                <Gauge className="size-8 text-emerald-200/70" strokeWidth={1.4} />
+              </div> 
+            </div> */}
+
+            <div className="hero-history-card glass-float">
+              <History className="size-4 text-violet-200" />
+              <span>Capture + space + time</span>
+            </div>
+          </CinematicStage>
+
+          <div className="hero-content-shell relative mx-auto flex max-w-[1440px] items-center px-5 md:px-8 xl:px-12">
+            <div className="hero-copy-panel relative z-10 max-w-[700px] py-20 lg:py-24">
+              <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-200/15 bg-emerald-300/[0.055] px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-200 backdrop-blur-md">
                 <span className="size-1.5 rounded-full bg-emerald-300" />
                 Construction progress intelligence
               </div>
@@ -200,7 +231,7 @@ export function LandingPage({
                 </span>
               </h1>
 
-              <p className="mt-8 max-w-2xl text-base leading-7 text-white/58 md:text-lg md:leading-8">
+              <p className="mt-8 max-w-[650px] text-base leading-7 text-white/58 md:text-lg md:leading-8">
                 ProgressionAi turns repeated smartphone walkthroughs into a navigable, time-stamped
                 spatial history of a construction site—so teams can revisit the same place, review
                 progress remotely and build a clearer record of what actually happened.
@@ -230,63 +261,6 @@ export function LandingPage({
                 <span>Browser review</span>
                 <span className="hidden size-1 rounded-full bg-white/20 sm:block" />
                 <span>Walkthrough + design layers retained</span>
-              </div>
-            </div>
-
-            <div className="relative h-[590px] max-w-[620px] min-w-0 lg:h-[760px]">
-              <div className="hero-world-frame absolute inset-[-5%] lg:inset-[0_-10%_-3%_-8%]">
-                <div className="hero-world-label">
-                  <span className="size-2 rounded-full bg-emerald-300 shadow-[0_0_18px_rgba(110,255,207,.9)]" />
-                  PROJECT REALITY LAYER
-                </div>
-
-                <LazyMount
-                  className="absolute inset-0"
-                  rootMargin="200px"
-                  fallback={<div className="hero-world" aria-hidden="true" />}
-                >
-                  <Suspense fallback={<div className="hero-world" aria-hidden="true" />}>
-                    <HeroWorld />
-                  </Suspense>
-                </LazyMount>
-
-                <div className="hero-world-floor-tag hero-world-floor-tag-a">
-                  Capture path
-                </div>
-                <div className="hero-world-floor-tag hero-world-floor-tag-b">
-                  Spatial model
-                </div>
-              </div>
-
-              <div className="glass-float absolute right-0 top-[5%] z-10 w-[220px] p-3.5 lg:right-[1%]">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] uppercase tracking-[0.18em] text-white/42">
-                    Project record
-                  </span>
-                  <span className="size-2 rounded-full bg-emerald-300 shadow-[0_0_16px_rgba(110,255,207,.9)]" />
-                </div>
-
-                <div className="mt-3 flex items-end justify-between">
-                  <div>
-                    <div className="text-2xl font-semibold tracking-tight">4 rooms</div>
-                    <div className="text-[11px] text-white/40">Indexed by place</div>
-                  </div>
-                  <Gauge className="size-8 text-emerald-200/70" strokeWidth={1.4} />
-                </div>
-              </div>
-
-              <div className="glass-float absolute bottom-[2%] left-0 z-10 w-[250px] p-3.5 lg:left-[1%]">
-                <div className="flex items-center gap-3">
-                  <span className="grid size-10 place-items-center rounded-xl bg-violet-400/15">
-                    <History className="size-5 text-violet-200" />
-                  </span>
-                  <div>
-                    <div className="text-sm font-semibold">Persistent site history</div>
-                    <div className="mt-0.5 text-[11px] text-white/42">
-                      Capture + space + time
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
@@ -530,13 +504,59 @@ export function LandingPage({
             </div>
 
             <div className="mt-14">
-              <LazyMount
-                fallback={<div className="mode-a-tour-shell" aria-hidden="true" />}
-              >
-                <Suspense fallback={<div className="mode-a-tour-shell" aria-hidden="true" />}>
-                  <ModeATour />
-                </Suspense>
-              </LazyMount>
+              <CinematicStage className="mode-a-tour-shell cinematic-tour-shell max-w-6xl mx-auto">
+                {walkthroughInteractive ? (
+                  <div className="walkthrough-interactive-layer">
+                    <LazyMount fallback={<div className="walkthrough-loading-surface" aria-hidden="true" />}>
+                      <Suspense fallback={<div className="walkthrough-loading-surface" aria-hidden="true" />}>
+                        <ModeATour />
+                      </Suspense>
+                    </LazyMount>
+
+                    <button
+                      type="button"
+                      className="walkthrough-preview-toggle walkthrough-preview-toggle-active"
+                      onClick={() => setWalkthroughInteractive(false)}
+                    >
+                      <Eye className="size-4" />
+                      Back to cinematic preview
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <CinematicVideo
+                      src="/Over_the_shoulder_POV_shot_of_gwr_video_mvp.mp4"
+                      ariaLabel="Architect reviewing an interactive remote property walkthrough on a curved display"
+                      className="cinematic-tour-media"
+                      playbackRate={0.95}
+                    />
+
+                    <div className="mode-a-top-overlay">
+                      <span className="mode-a-live-pill">
+                        <span className="size-1.5 rounded-full bg-emerald-300 shadow-[0_0_12px_rgba(110,255,207,.8)]" />
+                        Remote review · walkthrough preview
+                      </span>
+                      <span className="mode-a-room-pill">Project spatial record</span>
+                    </div>
+
+                    <div className="mode-a-guide cinematic-tour-caption">
+                      <Play className="size-3.5 text-emerald-200" fill="currentColor" />
+                      <b>Walk through, revisit, compare.</b>
+                      <span>Place-linked visual context</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="walkthrough-preview-toggle"
+                      onClick={() => setWalkthroughInteractive(true)}
+                    >
+                      <Play className="size-4" fill="currentColor" />
+                      Open interactive walkthrough
+                      <ArrowRight className="size-4" />
+                    </button>
+                  </>
+                )}
+              </CinematicStage>
             </div>
 
             <div className="mt-6 grid gap-4 md:grid-cols-3">
@@ -576,7 +596,7 @@ export function LandingPage({
               </p>
             </div>
 
-            <div className="studio-shell-preview mt-16">
+            <CinematicStage className="studio-shell-preview mt-16">
               <div className="flex h-14 items-center justify-between border-b border-white/[0.08] px-4 md:px-5">
                 <div className="flex items-center gap-3">
                   <span className="grid size-8 place-items-center rounded-xl bg-emerald-300/10">
@@ -584,7 +604,7 @@ export function LandingPage({
                   </span>
                   <div>
                     <div className="text-xs font-semibold">Aurora Living Studio</div>
-                    <div className="text-[9px] text-white/30">Local concept · autosaved</div>
+                    <div className="text-[9px] text-white/30">Project-linked concept · autosaved</div>
                   </div>
                 </div>
 
@@ -596,7 +616,31 @@ export function LandingPage({
 
               <div className="grid min-h-[520px] grid-cols-[74px_1fr] md:grid-cols-[190px_1fr_220px]">
                 <div className="border-r border-white/[0.07] p-3 md:p-4">
-                  <div className="mb-4 hidden text-[9px] font-semibold uppercase tracking-[0.18em] text-white/30 md:block">
+                  <div className="studio-progress-tools hidden md:block">
+                    <div className="mb-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/30">
+                      Project layer
+                    </div>
+
+                    <div className="space-y-2">
+                      <button type="button" className="studio-progress-tool is-active">
+                        <History className="size-3.5" />
+                        <span>Timeline</span>
+                        <b>W04</b>
+                      </button>
+                      <button type="button" className="studio-progress-tool">
+                        <Eye className="size-3.5" />
+                        <span>Compare</span>
+                        <b>2 views</b>
+                      </button>
+                      <button type="button" className="studio-progress-tool">
+                        <FileCheck2 className="size-3.5" />
+                        <span>Evidence</span>
+                        <b>Linked</b>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="mb-4 mt-5 hidden text-[9px] font-semibold uppercase tracking-[0.18em] text-white/30 md:block">
                     Object library
                   </div>
 
@@ -619,15 +663,26 @@ export function LandingPage({
                   ))}
                 </div>
 
-                <div className="studio-preview-live-world relative overflow-hidden">
-                  <LazyMount
-                    className="absolute inset-0"
-                    fallback={<div className="mode-card-world" aria-hidden="true" />}
-                  >
-                    <Suspense fallback={<div className="mode-card-world" aria-hidden="true" />}>
-                      <ModeCardWorld mode="design" />
-                    </Suspense>
-                  </LazyMount>
+                <div className="studio-preview-live-world studio-preview-live-world-cinematic relative overflow-hidden">
+                  <CinematicVideo
+                    src="/Architectural_transformation_v_gwr_video_mvp.mp4"
+                    ariaLabel="Apartment transforming from raw construction into a measured, furnished design concept"
+                    className="studio-cinematic-media"
+                    playbackRate={0.9}
+                  />
+
+                  <div className="studio-cinematic-label">
+                    <span>Reality</span>
+                    <ArrowRight className="size-3.5" />
+                    <span>Geometry</span>
+                    <ArrowRight className="size-3.5" />
+                    <span>Design</span>
+                  </div>
+
+                  <div className="studio-capture-status" aria-hidden="true">
+                    <span className="size-1.5 rounded-full bg-emerald-300 shadow-[0_0_12px_rgba(110,255,207,.75)]" />
+                    Capture W04 · Living room
+                  </div>
 
                   <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 gap-1 rounded-xl border border-white/10 bg-black/35 p-1.5 backdrop-blur-xl">
                     {[MousePointer2, Orbit, WandSparkles].map((Icon, index) => (
@@ -645,6 +700,17 @@ export function LandingPage({
 
                 <div className="hidden border-l border-white/[0.07] p-4 md:block">
                   <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-white/30">
+                    Progress snapshot
+                  </div>
+
+                  <div className="studio-progress-stats mt-3">
+                    <div><span>Capture</span><b>Week 04</b></div>
+                    <div><span>Rooms</span><b>4 indexed</b></div>
+                    <div><span>Evidence</span><b>Linked</b></div>
+                    <div><span>Issues</span><b>2 open</b></div>
+                  </div>
+
+                  <div className="mt-5 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/30">
                     Room inspector
                   </div>
 
@@ -672,7 +738,7 @@ export function LandingPage({
                   </div>
                 </div>
               </div>
-            </div>
+            </CinematicStage>
 
             <div className="mt-8 flex justify-center">
               <button
