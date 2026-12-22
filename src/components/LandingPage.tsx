@@ -186,8 +186,8 @@ export function LandingPage({
 
           <CinematicStage className="hero-video-stage" initialActive>
             <CinematicVideo
-              src="/Cinematic_slow_push_in_shot_of_gwr_video_mvp.mp4"
-              ariaLabel="Architect scanning a construction site with a smartphone spatial capture interface"
+              src="/hero-site-walkthrough.mp4"
+              ariaLabel="Site engineer recording a smartphone walkthrough of a building under construction"
               className="hero-background-media"
               priority
               playbackRate={0.9}
@@ -525,8 +525,8 @@ export function LandingPage({
                 ) : (
                   <>
                     <CinematicVideo
-                      src="/Over_the_shoulder_POV_shot_of_gwr_video_mvp.mp4"
-                      ariaLabel="Architect reviewing an interactive remote property walkthrough on a curved display"
+                      src="/property-walkthrough.mp4"
+                      ariaLabel="Moving from the living room to the kitchen in a property walkthrough on a phone"
                       className="cinematic-tour-media"
                       playbackRate={0.95}
                     />
@@ -665,23 +665,23 @@ export function LandingPage({
 
                 <div className="studio-preview-live-world studio-preview-live-world-cinematic relative overflow-hidden">
                   <CinematicVideo
-                    src="/Architectural_transformation_v_gwr_video_mvp.mp4"
-                    ariaLabel="Apartment transforming from raw construction into a measured, furnished design concept"
+                    src="/design-studio-restyle.mp4"
+                    ariaLabel="Living room design concept changing its flooring, sofa, wall art and lighting"
                     className="studio-cinematic-media"
                     playbackRate={0.9}
                   />
 
                   <div className="studio-cinematic-label">
-                    <span>Reality</span>
+                    <span>Flooring</span>
                     <ArrowRight className="size-3.5" />
-                    <span>Geometry</span>
+                    <span>Furniture</span>
                     <ArrowRight className="size-3.5" />
-                    <span>Design</span>
+                    <span>Decor</span>
                   </div>
 
                   <div className="studio-capture-status" aria-hidden="true">
                     <span className="size-1.5 rounded-full bg-emerald-300 shadow-[0_0_12px_rgba(110,255,207,.75)]" />
-                    Capture W04 · Living room
+                    Concept · Living room
                   </div>
 
                   <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 gap-1 rounded-xl border border-white/10 bg-black/35 p-1.5 backdrop-blur-xl">

@@ -697,7 +697,7 @@ button:disabled { cursor: not-allowed; opacity: .35; }
 }
 
 .hero-background-media .cinematic-video {
-  object-position: 98% center;
+  object-position: 8% center;
 }
 
 .hero-video-stage .cinematic-video-vignette {
@@ -986,7 +986,7 @@ button:disabled { cursor: not-allowed; opacity: .35; }
       linear-gradient(90deg, rgba(7,16,15,.7), rgba(7,16,15,.18) 70%, rgba(7,16,15,.08));
   }
 
-  .hero-background-media .cinematic-video { object-position: 61% center; }
+  .hero-background-media .cinematic-video { object-position: 28% center; }
   .hero-record-card { top: 55%; right: 18px; transform: scale(.92); transform-origin: right center; }
   .hero-history-card { right: 18px; bottom: 20px; }
   .hero-capture-chip { display: none; }
@@ -998,7 +998,7 @@ button:disabled { cursor: not-allowed; opacity: .35; }
   .progression-hero { min-height: 930px; }
   .hero-content-shell { min-height: 858px; }
   .hero-copy-panel { padding-top: 54px; padding-bottom: 220px; }
-  .hero-background-media .cinematic-video { object-position: 64% center; }
+  .hero-background-media .cinematic-video { object-position: 34% center; }
   .hero-record-card { top: auto; right: 12px; bottom: 86px; width: 190px; }
   .hero-history-card { left: 12px; right: auto; bottom: 24px; }
 
