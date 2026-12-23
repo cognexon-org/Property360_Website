@@ -2,19 +2,11 @@ import { ArrowRight } from 'lucide-react';
 import { Brand } from './Brand';
 
 interface MarketingNavProps {
-  hasProjects?: boolean;
-  trialsRemaining?: number;
-  onStart?: () => void;
+  hasDesign?: boolean;
   onOpenStudio?: () => void;
 }
 
-export function MarketingNav({ hasProjects = false, trialsRemaining = 0, onStart, onOpenStudio }: MarketingNavProps) {
-  const openStudio = () => {
-    if (trialsRemaining > 0 && onStart) onStart();
-    else if (onOpenStudio) onOpenStudio();
-    else window.location.hash = 'studio';
-  };
-
+export function MarketingNav({ hasDesign = false, onOpenStudio }: MarketingNavProps) {
   const openPilot = () => { window.location.hash = 'contact'; };
 
   return (
@@ -31,9 +23,9 @@ export function MarketingNav({ hasProjects = false, trialsRemaining = 0, onStart
           <a className="nav-link" href="#contact">Contact</a>
         </div>
         <div className="flex items-center gap-2.5">
-          {(hasProjects || onOpenStudio) && (
-            <button className="hidden rounded-full px-4 py-2 text-sm font-medium text-white/48 transition hover:bg-white/5 hover:text-white sm:block" onClick={openStudio}>
-              {hasProjects ? 'Resume studio' : 'Studio demo'}
+          {onOpenStudio && (
+            <button className="hidden rounded-full px-4 py-2 text-sm font-medium text-white/48 transition hover:bg-white/5 hover:text-white sm:block" onClick={onOpenStudio}>
+              {hasDesign ? 'Resume studio' : 'Studio demo'}
             </button>
           )}
           <button className="button-lime group" onClick={openPilot}>

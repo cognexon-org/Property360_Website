@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
-import { useTrials } from './hooks/useTrials';
+import { hasSavedDesign } from './utils/studio';
 
 const AboutPage = lazy(() => import('./components/AboutPage').then((module) => ({ default: module.AboutPage })));
 const ContactPage = lazy(() => import('./components/ContactPage').then((module) => ({ default: module.ContactPage })));
@@ -22,7 +22,6 @@ function RouteFallback() {
 
 export default function App() {
   const [route, setRoute] = useState<Route>(() => currentRoute());
-  const { state, activeProject, trialsRemaining, startNewTrial, updateProject, selectProject } = useTrials();
 
   useEffect(() => {
     const onHashChange = () => {
@@ -34,19 +33,10 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  useEffect(() => {
-    if (route === 'studio' && !activeProject && trialsRemaining > 0) startNewTrial();
-  }, [activeProject, route, startNewTrial, trialsRemaining]);
-
   function openStudio() {
     window.location.hash = 'studio';
     setRoute('studio');
     window.scrollTo({ top: 0 });
-  }
-
-  function startTrial() {
-    if (trialsRemaining > 0) startNewTrial();
-    openStudio();
   }
 
   function exitStudio() {
@@ -58,29 +48,8 @@ export default function App() {
   let page: ReactNode;
   if (route === 'about') page = <AboutPage />;
   else if (route === 'contact') page = <ContactPage />;
-  else if (route === 'studio' && activeProject) {
-    page = (
-      <StudioPage
-        project={activeProject}
-        projects={state.projects}
-        trialsRemaining={trialsRemaining}
-        onPersist={updateProject}
-        onSelectProject={selectProject}
-        onNewTrial={() => Boolean(startNewTrial())}
-        onExit={exitStudio}
-      />
-    );
-  } else {
-    page = (
-      <LandingPage
-        trialsUsed={state.used}
-        trialsRemaining={trialsRemaining}
-        hasProjects={state.projects.length > 0}
-        onStart={startTrial}
-        onOpenStudio={openStudio}
-      />
-    );
-  }
+  else if (route === 'studio') page = <StudioPage onExit={exitStudio} />;
+  else page = <LandingPage hasDesign={hasSavedDesign()} onOpenStudio={openStudio} />;
 
   return <Suspense fallback={<RouteFallback />}>{page}</Suspense>;
 }

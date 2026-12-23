@@ -1045,3 +1045,26 @@ button:disabled { cursor: not-allowed; opacity: .35; }
     min-height: clamp(608px, calc(82svh - 72px), 828px);
   }
 }
+
+/* 3D studio and walkthrough (public/studio) */
+.studio-frame { position: fixed; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: #07100f; }
+.walkthrough-frame { display: block; width: 100%; height: 100%; border: 0; background: #07100f; }
+.studio-shot { display: block; width: 100%; padding: 0; border: 0; background: #07100f; text-align: left; }
+.studio-shot img { display: block; width: 100%; height: auto; transition: filter .3s ease; }
+.studio-shot:hover img { filter: brightness(1.07); }
+.studio-shot:focus-visible { outline: 2px solid var(--lime); outline-offset: -2px; }
+.mode-card-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mode-card-video { position: absolute; inset: 0; }
+.mode-card-visual {
+  right: 0;
+  height: 62%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 62%), linear-gradient(180deg, #000 38%, transparent 96%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 62%), linear-gradient(180deg, #000 38%, transparent 96%);
+  mask-composite: intersect;
+}
+.mode-card::after { display: none; }
+@media (max-width: 680px) {
+  .mode-card-visual { right: 0; top: 0; width: 100%; height: 48%; opacity: 1; }
+  .mode-card .mode-card-visual + div > p:first-of-type { margin-top: 8.5rem; }
+}

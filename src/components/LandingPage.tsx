@@ -1,10 +1,9 @@
-import { lazy, Suspense, useState } from 'react';
+import { useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
   BadgeCheck,
   BarChart3,
-  Box,
   Building2,
   Camera,
   ChevronRight,
@@ -17,35 +16,20 @@ import {
   History,
   Layers3,
   MapPinned,
-  MousePointer2,
-  Orbit,
   Play,
   ScanLine,
   Smartphone,
   Sparkles,
-  WandSparkles,
   Workflow
 } from 'lucide-react';
 import { CinematicStage } from './CinematicStage';
 import { CinematicVideo } from './CinematicVideo';
 import { MarketingFooter } from './MarketingFooter';
 import { MarketingNav } from './MarketingNav';
-import { LazyMount } from './LazyMount';
-
-
-const ModeATour = lazy(() =>
-  import('./ModeATour').then((module) => ({ default: module.ModeATour }))
-);
-
-const ModeCardWorld = lazy(() =>
-  import('./ModeCardWorld').then((module) => ({ default: module.ModeCardWorld }))
-);
+import { WalkthroughEmbed } from './WalkthroughEmbed';
 
 interface LandingPageProps {
-  trialsUsed: number;
-  trialsRemaining: number;
-  hasProjects: boolean;
-  onStart: () => void;
+  hasDesign: boolean;
   onOpenStudio: () => void;
 }
 
@@ -154,10 +138,7 @@ const plans = [
 ] as const;
 
 export function LandingPage({
-  trialsUsed,
-  trialsRemaining,
-  hasProjects,
-  onStart,
+  hasDesign,
   onOpenStudio
 }: LandingPageProps) {
   const [walkthroughInteractive, setWalkthroughInteractive] = useState(false);
@@ -171,9 +152,7 @@ export function LandingPage({
       <div className="noise pointer-events-none fixed inset-0 z-50 opacity-[0.035]" />
 
       <MarketingNav
-        hasProjects={hasProjects}
-        trialsRemaining={trialsRemaining}
-        onStart={onStart}
+        hasDesign={hasDesign}
         onOpenStudio={onOpenStudio}
       />
 
@@ -425,14 +404,16 @@ export function LandingPage({
                 return (
                   <article key={index} className={`mode-card mode-card-${card.accent}`}>
                     <div className="mode-card-visual" aria-hidden="true">
-                      <LazyMount
-                        className="absolute inset-0"
-                        fallback={<div className="mode-card-world" aria-hidden="true" />}
-                      >
-                        <Suspense fallback={<div className="mode-card-world" aria-hidden="true" />}>
-                          <ModeCardWorld mode={card.visual} />
-                        </Suspense>
-                      </LazyMount>
+                      {card.visual === 'tour' ? (
+                        <img className="mode-card-image" src="/walkthrough-living-room.webp" alt="" loading="lazy" />
+                      ) : (
+                        <CinematicVideo
+                          src="/design-studio-restyle.mp4"
+                          ariaLabel="Living room design concept changing its flooring, sofa, wall art and lighting"
+                          className="mode-card-video"
+                          playbackRate={0.9}
+                        />
+                      )}
                     </div>
 
                     <div className="relative z-10">
@@ -461,9 +442,7 @@ export function LandingPage({
                                 document
                                   .getElementById('mode-a')
                                   ?.scrollIntoView({ behavior: 'smooth' })
-                            : trialsRemaining > 0
-                              ? onStart
-                              : onOpenStudio
+                            : onOpenStudio
                         }
                         className="mt-7 flex items-center gap-2 text-sm font-semibold text-white/55 transition hover:text-emerald-200"
                       >
@@ -507,20 +486,10 @@ export function LandingPage({
               <CinematicStage className="mode-a-tour-shell cinematic-tour-shell max-w-6xl mx-auto">
                 {walkthroughInteractive ? (
                   <div className="walkthrough-interactive-layer">
-                    <LazyMount fallback={<div className="walkthrough-loading-surface" aria-hidden="true" />}>
-                      <Suspense fallback={<div className="walkthrough-loading-surface" aria-hidden="true" />}>
-                        <ModeATour />
-                      </Suspense>
-                    </LazyMount>
-
-                    <button
-                      type="button"
-                      className="walkthrough-preview-toggle walkthrough-preview-toggle-active"
-                      onClick={() => setWalkthroughInteractive(false)}
-                    >
-                      <Eye className="size-4" />
-                      Back to cinematic preview
-                    </button>
+                    <WalkthroughEmbed
+                      onClose={() => setWalkthroughInteractive(false)}
+                      onOpenStudio={onOpenStudio}
+                    />
                   </div>
                 ) : (
                   <>
@@ -557,6 +526,9 @@ export function LandingPage({
                   </>
                 )}
               </CinematicStage>
+              <p className="mt-4 text-center text-xs text-white/40">
+                The interactive walkthrough is a 3D model of a sample home, not a captured property.
+              </p>
             </div>
 
             <div className="mt-6 grid gap-4 md:grid-cols-3">
@@ -586,167 +558,32 @@ export function LandingPage({
             <div className="mx-auto max-w-4xl text-center">
               <span className="section-kicker">Supporting capability · Designer Studio</span>
               <h2 className="section-title mt-5">
-                The design layer remains,<br />
-                without competing with the core pitch.
+                Furnish, finish and cost<br />
+                a home in 3D.
               </h2>
               <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-white/48 md:text-lg">
-                Move through the room, change finishes, place furniture, switch to plan view and
-                save concepts locally. This experience stays available and preserves the path toward
-                the original constraint-aware Design Copilot.
+                Arrange furniture on a measured plan, change paint, floors and fabrics, check
+                daylight by hour and month, then walk through the result. Compare three options and
+                see sample costs for each.
               </p>
             </div>
 
             <CinematicStage className="studio-shell-preview mt-16">
-              <div className="flex h-14 items-center justify-between border-b border-white/[0.08] px-4 md:px-5">
-                <div className="flex items-center gap-3">
-                  <span className="grid size-8 place-items-center rounded-xl bg-emerald-300/10">
-                    <Box className="size-4 text-emerald-200" />
-                  </span>
-                  <div>
-                    <div className="text-xs font-semibold">Aurora Living Studio</div>
-                    <div className="text-[9px] text-white/30">Project-linked concept · autosaved</div>
-                  </div>
-                </div>
-
-                <div className="flex gap-1 rounded-lg border border-white/10 bg-black/20 p-1 text-[9px] text-white/45">
-                  <span className="rounded-md bg-white/10 px-3 py-1">3D</span>
-                  <span className="px-3 py-1">Plan</span>
-                </div>
-              </div>
-
-              <div className="grid min-h-[520px] grid-cols-[74px_1fr] md:grid-cols-[190px_1fr_220px]">
-                <div className="border-r border-white/[0.07] p-3 md:p-4">
-                  <div className="studio-progress-tools hidden md:block">
-                    <div className="mb-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/30">
-                      Project layer
-                    </div>
-
-                    <div className="space-y-2">
-                      <button type="button" className="studio-progress-tool is-active">
-                        <History className="size-3.5" />
-                        <span>Timeline</span>
-                        <b>W04</b>
-                      </button>
-                      <button type="button" className="studio-progress-tool">
-                        <Eye className="size-3.5" />
-                        <span>Compare</span>
-                        <b>2 views</b>
-                      </button>
-                      <button type="button" className="studio-progress-tool">
-                        <FileCheck2 className="size-3.5" />
-                        <span>Evidence</span>
-                        <b>Linked</b>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="mb-4 mt-5 hidden text-[9px] font-semibold uppercase tracking-[0.18em] text-white/30 md:block">
-                    Object library
-                  </div>
-
-                  {['Sofa', 'Chair', 'Table', 'Plant', 'Lighting'].map((label, index) => (
-                    <div
-                      key={label}
-                      className="mb-2 flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.025] p-2.5"
-                    >
-                      <span
-                        className={`grid size-8 shrink-0 place-items-center rounded-lg ${
-                          index === 0
-                            ? 'bg-emerald-300/15 text-emerald-200'
-                            : 'bg-white/[0.05] text-white/35'
-                        }`}
-                      >
-                        <Cuboid className="size-4" />
-                      </span>
-                      <span className="hidden text-[10px] text-white/45 md:block">{label}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="studio-preview-live-world studio-preview-live-world-cinematic relative overflow-hidden">
-                  <CinematicVideo
-                    src="/design-studio-restyle.mp4"
-                    ariaLabel="Living room design concept changing its flooring, sofa, wall art and lighting"
-                    className="studio-cinematic-media"
-                    playbackRate={0.9}
-                  />
-
-                  <div className="studio-cinematic-label">
-                    <span>Flooring</span>
-                    <ArrowRight className="size-3.5" />
-                    <span>Furniture</span>
-                    <ArrowRight className="size-3.5" />
-                    <span>Decor</span>
-                  </div>
-
-                  <div className="studio-capture-status" aria-hidden="true">
-                    <span className="size-1.5 rounded-full bg-emerald-300 shadow-[0_0_12px_rgba(110,255,207,.75)]" />
-                    Concept · Living room
-                  </div>
-
-                  <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 gap-1 rounded-xl border border-white/10 bg-black/35 p-1.5 backdrop-blur-xl">
-                    {[MousePointer2, Orbit, WandSparkles].map((Icon, index) => (
-                      <span
-                        key={index}
-                        className={`grid size-8 place-items-center rounded-lg ${
-                          index === 0 ? 'bg-white/12 text-white' : 'text-white/35'
-                        }`}
-                      >
-                        <Icon className="size-4" />
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="hidden border-l border-white/[0.07] p-4 md:block">
-                  <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-white/30">
-                    Progress snapshot
-                  </div>
-
-                  <div className="studio-progress-stats mt-3">
-                    <div><span>Capture</span><b>Week 04</b></div>
-                    <div><span>Rooms</span><b>4 indexed</b></div>
-                    <div><span>Evidence</span><b>Linked</b></div>
-                    <div><span>Issues</span><b>2 open</b></div>
-                  </div>
-
-                  <div className="mt-5 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/30">
-                    Room inspector
-                  </div>
-
-                  {['Width · 5.8m', 'Depth · 4.5m', 'Height · 2.85m'].map((item) => (
-                    <div
-                      key={item}
-                      className="mt-3 rounded-lg border border-white/[0.06] bg-white/[0.025] px-3 py-2.5 text-[10px] text-white/46"
-                    >
-                      {item}
-                    </div>
-                  ))}
-
-                  <div className="mt-5 text-[9px] uppercase tracking-[0.15em] text-white/25">
-                    Mood
-                  </div>
-
-                  <div className="mt-2 grid grid-cols-4 gap-2">
-                    {['#284f46', '#66537e', '#a85f43', '#2f5a73'].map((color) => (
-                      <span
-                        key={color}
-                        className="aspect-square rounded-lg border border-white/10"
-                        style={{ backgroundColor: color }}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
+              <button type="button" className="studio-shot group" onClick={onOpenStudio} aria-label="Open the design studio">
+                <picture>
+                  <source media="(max-width: 680px)" srcSet="/studio-preview-mobile.webp" />
+                  <img src="/studio-preview.webp" alt="The design studio showing a furnished three-room home in 3D with finishes, floor plan and daylight controls" loading="lazy" />
+                </picture>
+              </button>
             </CinematicStage>
 
             <div className="mt-8 flex justify-center">
               <button
                 className="button-glass group"
-                onClick={trialsRemaining > 0 ? onStart : onOpenStudio}
+                onClick={onOpenStudio}
               >
                 <Sparkles className="size-4" />
-                Try design studio demo
+                {hasDesign ? 'Resume your design' : 'Open the design studio'}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
               </button>
             </div>
